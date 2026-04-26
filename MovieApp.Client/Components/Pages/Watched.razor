@@ -1,0 +1,160 @@
+﻿@page "/watched"
+@inject HttpClient Http
+@using MovieApp.Shared
+
+<div style="display:flex; align-items:center; gap:10px; margin-bottom:20px;">
+    <h2 style="color:var(--subtext); margin:0;">Watched</h2>
+    <input class="search-box" placeholder="Search..."
+           @bind="searchPhrase" @bind:event="oninput" />
+    <button class="btn-accent" @onclick="OpenAdd">Add</button>
+    <button class="btn-gray" @onclick="DeleteSelected">Delete</button>
+    <button class="btn-gray" @onclick="OpenEdit">Edit</button>
+</div>
+
+@if (movies == null)
+{
+    <p>Loading...</p>
+}
+else
+{
+    @foreach (var movie in FilteredMovies)
+    {
+        <div class="movie-card"
+             style="cursor:pointer; outline: @(selectedMovie?.Id == movie.Id ? "2px solid var(--accent)" : "none")"
+             @onclick="() => selectedMovie = movie">
+            <div>
+                <div class="movie-title">@movie.Title</div>
+                <div class="movie-details">@movie.Genre • @movie.Year</div>
+            </div>
+            <div style="display:flex; align-items:center; gap:10px;">
+                <span style="color:var(--subtext)">@movie.Rating</span>
+                <span class="status-badge">@movie.Status</span>
+            </div>
+        </div>
+    }
+}
+
+@if (showForm)
+{
+    <div class="modal-overlay">
+        <div class="modal-box">
+            <h3 style="color:var(--accent)">@(editedMovie != null ? "Edit Movie" : "Add Movie")</h3>
+
+            <div class="form-group">
+                <label>Title</label>
+                <input @bind="form.Title" class="form-input" />
+            </div>
+            <div class="form-group">
+                <label>Genre</label>
+                <select @bind="form.Genre" class="form-input">
+                    <option value="">-- select --</option>
+                    @foreach (var g in genres)
+                    {
+                        <option value="@g">@g</option>
+                    }
+                </select>
+            </div>
+            <div class="form-group">
+                <label>Year</label>
+                <input type="number" @bind="form.Year"
+                       min="900" max="@(DateTime.Now.Year + 10)"
+                       class="form-input" />
+            </div>
+            <div class="form-group">
+                <label>Rating</label>
+                <select @bind="form.Rating" class="form-input">
+                    <option value="">-- select --</option>
+                    @foreach (var r in ratings)
+                    {
+                        <option value="@r">@r</option>
+                    }
+                </select>
+            </div>
+            <div class="form-group">
+                <label>Status</label>
+                <select @bind="form.Status" class="form-input">
+                    <option value="To Watch">To Watch</option>
+                    <option value="Watched">Watched</option>
+                </select>
+            </div>
+
+            <div style="display:flex; gap:10px; justify-content:flex-end; margin-top:20px;">
+                <button class="btn-accent" @onclick="Save">Save</button>
+                <button class="btn-gray" @onclick="() => showForm = false">Cancel</button>
+            </div>
+        </div>
+    </div>
+}
+
+@code {
+    private List<Movie>? movies;
+    private Movie? selectedMovie;
+    private Movie? editedMovie;
+    private Movie form = new();
+    private bool showForm = false;
+    private string searchPhrase = string.Empty;
+
+    private string[] genres = { "Action","Comedy","Drama","Horror",
+                                  "Sci-Fi","Romance","Animation","Documentary","Thriller","Fantasy" };
+
+    private string[] ratings = { "⭐ 1 - Bad","⭐⭐ 2 - Average","⭐⭐⭐ 3 - Good",
+                                   "⭐⭐⭐⭐ 4 - Very Good","⭐⭐⭐⭐⭐ 5 - Excellent" };
+
+    private IEnumerable<Movie> FilteredMovies => movies?
+        .Where(m => m.Status == "Watched")
+        .Where(m => string.IsNullOrWhiteSpace(searchPhrase) ||
+                    m.Title.Contains(searchPhrase, StringComparison.OrdinalIgnoreCase) ||
+                    m.Genre.Contains(searchPhrase, StringComparison.OrdinalIgnoreCase) ||
+                    m.Year.ToString().Contains(searchPhrase))
+        ?? Enumerable.Empty<Movie>();
+
+    protected override async Task OnInitializedAsync()
+    {
+        movies = await Http.GetFromJsonAsync<List<Movie>>("api/movies");
+    }
+
+    private void OpenAdd()
+    {
+        editedMovie = null;
+        form = new Movie { Status = "Watched" };
+        showForm = true;
+    }
+
+    private void OpenEdit()
+    {
+        if (selectedMovie == null) return;
+        editedMovie = selectedMovie;
+        form = new Movie
+        {
+            Id = selectedMovie.Id,
+            Title = selectedMovie.Title,
+            Genre = selectedMovie.Genre,
+            Year = selectedMovie.Year,
+            Rating = selectedMovie.Rating,
+            Status = selectedMovie.Status
+        };
+        showForm = true;
+    }
+
+    private async Task Save()
+    {
+        if (string.IsNullOrWhiteSpace(form.Title)) return;
+
+        if (editedMovie == null)
+            await Http.PostAsJsonAsync("api/movies", form);
+        else
+            await Http.PutAsJsonAsync($"api/movies/{form.Id}", form);
+
+        movies = await Http.GetFromJsonAsync<List<Movie>>("api/movies");
+        showForm = false;
+        selectedMovie = null;
+    }
+
+    private async Task DeleteSelected()
+    {
+        if (selectedMovie == null) return;
+        await Http.DeleteAsync($"api/movies/{selectedMovie.Id}");
+        movies = await Http.GetFromJsonAsync<List<Movie>>("api/movies");
+        selectedMovie = null;
+    }
+}

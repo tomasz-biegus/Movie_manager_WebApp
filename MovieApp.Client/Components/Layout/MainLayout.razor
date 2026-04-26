@@ -1,0 +1,27 @@
+﻿@inherits LayoutComponentBase
+@inject NavigationManager Nav
+@using MovieApp.Client.Services
+
+<div class="@($"layout-wrapper {(ThemeService.LightTheme ? "light" : "")}")">
+    <div class="sidebar">
+        <div style="padding:20px; font-size:22px; font-weight:800; color:var(--accent)">
+            Movies
+        </div>
+        <div class="sidebar-item" @onclick="@(() => Nav.NavigateTo("/"))">
+            To Watch
+        </div>
+        <div class="sidebar-item" @onclick="@(() => Nav.NavigateTo("/watched"))">
+            Watched
+        </div>
+        <div class="sidebar-item" @onclick="@(() => Nav.NavigateTo("/settings"))">
+            Settings
+        </div>
+    </div>
+
+    <div class="main-content">
+        @Body
+    </div>
+</div>
+
+@code {
+}

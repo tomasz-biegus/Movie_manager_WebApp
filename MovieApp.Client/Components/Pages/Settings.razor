@@ -1,0 +1,33 @@
+﻿@page "/settings"
+@using MovieApp.Client.Services
+
+<h2 style="color:var(--subtext)">Settings</h2>
+
+<div style="background:var(--card); border-radius:10px; padding:20px; max-width:400px;">
+    <div style="display:flex; justify-content:space-between; align-items:center;">
+        <div>
+            <div style="color:var(--text); font-weight:600;">App Theme</div>
+            <div style="color:var(--subtext); font-size:12px;">
+                @(ThemeService.LightTheme ? "Active: Light theme" : "Active: Dark theme")
+            </div>
+        </div>
+        <div style="display:flex; gap:10px;">
+            <button class="btn-accent" @onclick="SetLight">☀️ Light</button>
+            <button class="btn-gray" @onclick="SetDark">🌙 Dark</button>
+        </div>
+    </div>
+</div>
+
+@code {
+    private void SetLight()
+    {
+        ThemeService.LightTheme = true;
+        StateHasChanged();
+    }
+
+    private void SetDark()
+    {
+        ThemeService.LightTheme = false;
+        StateHasChanged();
+    }
+}

@@ -1,0 +1,5 @@
+<Solution>
+  <Project Path="MovieApp.API/MovieApp.API.csproj" />
+  <Project Path="MovieApp.Client/MovieApp.Client.csproj" />
+  <Project Path="MovieApp.Shared/MovieApp.Shared.csproj" />
+</Solution>
